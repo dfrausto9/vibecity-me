@@ -107,7 +107,7 @@ h1 span { color: var(--accent); text-decoration: underline; text-decoration-colo
 .dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .dish {
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px;
-  display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; min-width: 0;
+  display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 8px; min-width: 0;
   transition: border-color 150ms var(--ease);
 }
 .dish:hover { border-color: var(--line-2); }
@@ -126,6 +126,13 @@ h1 span { color: var(--accent); text-decoration: underline; text-decoration-colo
 .btn.primary { background: var(--accent); color: var(--btn-ink); box-shadow: none; }
 .btn.primary:hover { background: var(--accent-hi); }
 .empty { color: var(--muted); padding: 18px; border: 1px dashed var(--line-2); border-radius: 16px; }
+.nearby { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; }
+.nearby a, .out-link { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; text-decoration: none; }
+.nearby a { color: var(--muted); }
+.nearby a:hover { color: var(--accent); }
+.out-link { margin-top: 6px; color: var(--accent); font-weight: 600; font-size: 15px; }
+.out-link:hover { color: var(--accent-hi); text-decoration: underline; }
+.nearby svg, .out-link svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; padding: 28px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
 .how div { display: grid; gap: 4px; align-content: start; }
@@ -169,6 +176,7 @@ footer a:hover { color: var(--accent); text-decoration: underline; }
       <div>
         <h2 id="menuTitle"></h2>
         <p id="menuBlurb"></p>
+        <a class="out-link" id="menuOut" href="https://www.google.com/maps" target="_blank" rel="noopener"></a>
       </div>
       <label class="toggle" for="quick"><input type="checkbox" id="quick"> 30 minutes or less</label>
     </div>
@@ -196,6 +204,16 @@ footer a:hover { color: var(--accent); text-decoration: underline; }
 <script>
 const SITES = { rte: "RecipeTin Eats", sba: "Sally's Baking", ll: "Love & Lemons" };
 const SCRAPER = "https://recipescraper.pro/?url=";
+// "Nearby" links open a Google Maps search. Maps uses the visitor's own location,
+// so this page never asks for or sees where anyone is, and no API key is needed.
+const maps = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+const EAT_OUT = {
+  cozy: "comfort food", tired: "takeout", celebrate: "special occasion restaurants",
+  reset: "healthy restaurants", homesick: "diners", hangry: "fast food",
+  date: "date night restaurants", rainy: "soup restaurants", sweet: "dessert shops"
+};
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+const BAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
 
 const MOODS = [
   { id: "cozy", name: "Cozy", street: "Blanket Ave", blurb: "Warm, slow, and a little bit indulgent. Food that feels like a sweater.",
@@ -382,6 +400,9 @@ function render() {
   dEl.querySelectorAll(".district").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === current));
   document.getElementById("menuTitle").textContent = mood.name + " menu";
   document.getElementById("menuBlurb").textContent = mood.blurb;
+  const out = document.getElementById("menuOut");
+  out.href = maps(EAT_OUT[mood.id] + " near me");
+  out.innerHTML = `${PIN}Not cooking tonight? Find ${EAT_OUT[mood.id]} near you`;
   document.getElementById("banner").innerHTML = visual(current);
   const list = mood.dishes.filter(d => !quick || d[2] <= 30);
   const box = document.getElementById("dishes");
@@ -393,6 +414,10 @@ function render() {
       <div class="actions">
         <a class="btn primary" href="${SCRAPER + encodeURIComponent(url)}" target="_blank" rel="noopener">Get clean recipe</a>
         <a class="btn" href="${url}" target="_blank" rel="noopener">Original post</a>
+      </div>
+      <div class="nearby">
+        <a href="${maps(name + " near me")}" target="_blank" rel="noopener">${PIN}Find it nearby</a>
+        <a href="${maps("grocery store near me")}" target="_blank" rel="noopener">${BAG}Grocery stores nearby</a>
       </div>
     </article>`
   ).join("");
